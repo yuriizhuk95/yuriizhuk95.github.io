@@ -22,11 +22,12 @@
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // 404 - файла немає (доступ закрито). Решта відмов бувають тимчасові, тому повторюємо.
-  async function download(url) {
+  // no-cache: сторінка питає сервер, чи файл не змінився, інакше закритий доступ ще 10 хвилин жив би в кеші браузера.
+  async function download(url, cache) {
     for (let i = 0; ; i++) {
       let status = 0;
       try {
-        const r = await fetch(url);
+        const r = await fetch(url, { cache });
         if (r.ok) return await r.arrayBuffer();
         status = r.status;
       } catch (e) { /* немає зв'язку */ }
@@ -69,10 +70,10 @@
     const m = /^#([2-9A-HJ-NP-Za-km-np-z]{12})(?![0-9A-Za-z])/.exec(location.hash);
     if (!m) throw new Shown(CLOSED);
     if (!window.crypto?.subtle || !window.DecompressionStream) throw new Shown('Цей браузер застарий для 3D-перегляду. Оновіть його або відкрийте посилання в Chrome чи Safari.');
-    const engineFile = download('rushii.bin');
+    const engineFile = download('rushii.bin', 'no-cache');
     engineFile.catch(() => {});                      // помилку покажемо нижче, коли дійде черга
     const { id, key } = await derive(m[1]);
-    const record = JSON.parse(dec.decode(await open(await download(`z/${id}.bin`), key, 'zapys')));
+    const record = JSON.parse(dec.decode(await open(await download(`z/${id}.bin`, 'no-cache'), key, 'zapys')));
     // Сам файл із Диска видаляється окремо; ця перевірка дає зрозуміле повідомлення й закриває показ день у день.
     if (Date.now() >= Date.parse(record.expires + 'T00:00:00Z')) throw new Shown(expired(record.expires));
     const [modelFile, engineBuf] = await Promise.all([
