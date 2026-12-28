@@ -104,6 +104,7 @@
     document.title = title;
     document.head.querySelector('style').textContent = engine.css;
     document.body.innerHTML = engine.html.replaceAll('{{TITLE}}', () => escape(title));
+    if (record.remarks) window.FURNIPRO_REMARKS = { ...record.remarks, key: record.modelKey };
     dataScript('scene-meta', 'application/json', meta);
     dataScript('scene-bin', 'application/octet-stream', bin);
     const s = document.createElement('script');
